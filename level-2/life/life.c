@@ -8,7 +8,7 @@ typedef struct s_life
 	int height;
 	int iterations;
 
-	char* border;
+	char* grid;
 	char* next;
 } t_life;
 
@@ -22,39 +22,36 @@ int insaid(t_life* life, int x, int y)
 	return (x >= 0 && x < life->width && y >= 0 && y < life->height);
 }
 
-void drawBoard(t_life* life, int x, int y)
+void drawCell(t_life* life, int x, int y)
 {
 	if (insaid(life, x, y))
-		life->border[getIndex(life, x, y)] = 1;
+		life->grid[getIndex(life, x, y)] = 1;
 }
 
 void getInput(t_life* life)
 {
+	int x = 0, y = 0, pen = 0;
 	char c;
-	int pen = 0;
-	int x = 0, y = 0;
-
 	while (read(0, &c, 1) > 0)
 	{
 		if (c == 'x')
 			pen = !pen;
-		if (c == 'w' && y > 0)
+		if (c == 'w' && insaid(life, x, y - 1))
 			y--;
-		else if (c == 's' && y < life->height - 1)
+		if (c == 's' && insaid(life, x, y + 1))
 			y++;
-		else if (c == 'a' && x > 0)
+		if (c == 'a' && insaid(life, x - 1, y))
 			x--;
-		else if (c == 'd' && x < life->width - 1)
+		if (c == 'd' && insaid(life, x + 1, y))
 			x++;
 		if (pen)
-			drawBoard(life, x, y);
+			drawCell(life, x, y);
 	}
 }
 
-int getNeighbors(t_life* life, int x, int y)
+int countNeighbors(t_life* life, int x, int y)
 {
-	int dx = -1, dy = -1, nx = 0, ny = 0;
-	int count = 0;
+	int dx, dy, nx, ny, count = 0;
 
 	dy = -1;
 	while (dy <= 1)
@@ -62,10 +59,10 @@ int getNeighbors(t_life* life, int x, int y)
 		dx = -1;
 		while (dx <= 1)
 		{
-			 nx = x + dx;
-			 ny = y + dy;
-			 if (!(dx == 0 && dy == 0) && insaid(life, nx, ny))
-			 	count += life->border[getIndex(life, nx, ny)];
+			nx = x + dx;
+			ny = y + dy;
+			if (insaid(life, nx, ny) && !(dx == 0 && dy == 0))
+				count += life->grid[getIndex(life, nx, ny)];
 			dx++;
 		}
 		dy++;
@@ -73,45 +70,44 @@ int getNeighbors(t_life* life, int x, int y)
 	return (count);
 }
 
-void clearBorder(char* next, int size)
+void clearNext(t_life* life)
 {
 	int i = 0;
-
-	while (i < size)
+	while (i < life->width * life->height)
 	{
-		next[i] = 0;
+		life->next[i] = 0;
 		i++;
 	}
 }
 
-void swapBorder(t_life* life)
+void swap(t_life* life)
 {
-	char* tmp = life->next;
-
-	life->next = life->border;
-	life->border = tmp;
+	char *temp = life->grid;
+	life->grid = life->next;
+	life->next = temp;
 }
 
 void step(t_life* life)
 {
-	int x = 0, y = 0, nighbors = 0, pos = 0;
-	
+	int x, y, neighbors;
+
 	y = 0;
-	while (y < life->height)
+	while(y < life->height)
 	{
 		x = 0;
 		while (x < life->width)
 		{
-			nighbors = getNeighbors(life, x, y);
-			pos = getIndex(life, x, y);
-			life->next[pos] = 0;
-			if (life->border[pos] == 1 && (nighbors == 3 || nighbors == 2))
+			neighbors = countNeighbors(life, x, y);
+			life->next[getIndex(life, x, y)] = 0;
+			if (life->grid[getIndex(life, x, y)] == 1)
 			{
-				life->next[pos] = 1;
+				if (neighbors == 2 || neighbors == 3)
+					life->next[getIndex(life, x, y)] = 1;
 			}
-			else if (life->border[pos] == 0 && nighbors == 3)
+			else
 			{
-				life->next[pos] = 1;
+				if (neighbors == 3)
+					life->next[getIndex(life, x, y)] = 1;
 			}
 			x++;
 		}
@@ -121,28 +117,28 @@ void step(t_life* life)
 
 void simulate(t_life* life)
 {
-	int i = 0;
+	int iters = 0;
 
-	while (i < life->iterations)
+	while (iters < life->iterations)
 	{
-		clearBorder(life->next, life->width * life->height);
+		clearNext(life);
 		step(life);
-		swapBorder(life);
-		i++;
+		swap(life);
+		iters++;
 	}
-
 }
 
-void printBoard(t_life* life)
+void printGrid(t_life* life)
 {
-	int x = 0, y = 0;
-
+	int x, y;
+	
+	y = 0;
 	while (y < life->height)
 	{
 		x = 0;
 		while (x < life->width)
 		{
-			if (life->border[getIndex(life, x, y)])
+			if (life->grid[getIndex(life, x, y)] == 1)
 				putchar('O');
 			else
 				putchar(' ');
@@ -158,23 +154,20 @@ int main(int argc, char** argv)
 	if (argc != 4)
 		return (1);
 	t_life life;
+
 	life.width = atoi(argv[1]);
 	life.height = atoi(argv[2]);
 	life.iterations = atoi(argv[3]);
 	if (life.width <= 0 || life.height <= 0 || life.iterations < 0)
-		return (0);
-	life.border = calloc(life.width * life.height, sizeof(char));
-	life.next = calloc(life.width * life.height, sizeof(char));
-	if (!life.border || !life.next)
-	{
-		free(life.border);
-		free(life.next);
 		return (1);
-	}
+	life.grid = calloc(life.width * life.height, sizeof(char));
+	life.next = calloc(life.width * life.height, sizeof(char));
+	if (life.grid == NULL || life.next == NULL)
+		return (1);
 	getInput(&life);
 	simulate(&life);
-	printBoard(&life);
-	free(life.border);
+	printGrid(&life);
+	free(life.grid);
 	free(life.next);
 	return (0);
 }
