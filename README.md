@@ -1,25 +1,20 @@
-echo "=== CONTAINERS ==="
-docker ps -a
+echo "=== HTTPS ==="
+curl -kI https://aramarak.42.fr
 
-echo "=== IMAGES ==="
-docker images
+echo "=== HTTP PORT 80 ==="
+curl -I --connect-timeout 3 http://aramarak.42.fr
 
-echo "=== NETWORKS ==="
-docker network ls
+echo "=== TLS 1.2 ==="
+curl -kI --tlsv1.2 --tls-max 1.2 https://aramarak.42.fr
 
-echo "=== VOLUMES ==="
-docker volume ls
+echo "=== TLS 1.3 ==="
+curl -kI --tlsv1.3 --tls-max 1.3 https://aramarak.42.fr
 
-echo "=== NGINX CONFIG ==="
-docker exec nginx nginx -t
+echo "=== TLS 1.0 ==="
+curl -kI --tlsv1.0 --tls-max 1.0 --ciphers 'DEFAULT:@SECLEVEL=0' https://aramarak.42.fr
 
-echo "=== PID 1 ==="
-docker exec nginx cat /proc/1/comm
-docker exec wordpress cat /proc/1/comm
-docker exec mariadb cat /proc/1/comm
+echo "=== TLS 1.1 ==="
+curl -kI --tlsv1.1 --tls-max 1.1 --ciphers 'DEFAULT:@SECLEVEL=0' https://aramarak.42.fr
 
-echo "=== WORDPRESS USERS ==="
-docker exec wordpress wp user list --allow-root
-
-echo "=== DATABASES ==="
-docker exec mariadb mariadb -u root -e "SHOW DATABASES;"
+echo "=== WP-CONFIG PROTECTION ==="
+curl -kI https://aramarak.42.fr/wp-config.php
