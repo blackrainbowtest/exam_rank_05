@@ -1,17 +1,25 @@
-make ps
+echo "=== CONTAINERS ==="
+docker ps -a
 
+echo "=== IMAGES ==="
 docker images
 
+echo "=== NETWORKS ==="
 docker network ls
 
+echo "=== VOLUMES ==="
 docker volume ls
 
-ls -ld secrets
-ls -l secrets/
-ls -l srcs/.env
+echo "=== NGINX CONFIG ==="
+docker exec nginx nginx -t
 
-ls -ld /home/aramarak/data/*
+echo "=== PID 1 ==="
+docker exec nginx cat /proc/1/comm
+docker exec wordpress cat /proc/1/comm
+docker exec mariadb cat /proc/1/comm
 
-getent hosts aramarak.42.fr
+echo "=== WORDPRESS USERS ==="
+docker exec wordpress wp user list --allow-root
 
-curl -kI https://aramarak.42.fr
+echo "=== DATABASES ==="
+docker exec mariadb mariadb -u root -e "SHOW DATABASES;"
