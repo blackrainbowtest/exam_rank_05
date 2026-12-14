@@ -1,94 +1,56 @@
-aramarak@inception:~/Inception$ for service in mariadb wordpress nginx
-do
-    echo "=== TESTING $service ==="
+echo "=== BEFORE ==="
 
-    echo "Restart policy:"
-    docker inspect -f '{{.HostConfig.RestartPolicy.Name}}' "$service"
+OLD_IP=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' wordpress)
+NGINX_ID=$(docker inspect -f '{{.Id}}' nginx)
 
-    echo "Restart count BEFORE:"
-    docker inspect -f '{{.RestartCount}}' "$service"
+echo "WordPress IP: $OLD_IP"
+echo "NGINX ID: $NGINX_ID"
 
-    PID=$(docker inspect -f '{{.State.Pid}}' "$service")
-    echo "Killing PID: $PID"
+curl -kI https://aramarak.42.fr
 
-    sudo kill -9 "$PID"
+echo "=== REMOVE WORDPRESS ==="
 
-    sleep 10
+docker compose -f srcs/docker-compose.yml rm -sf wordpress
 
-    echo "Restart count AFTER:"
-    docker inspect -f '{{.RestartCount}}' "$service"
+echo "=== RESERVE OLD IP ==="
 
-    echo "Container status:"
-    docker inspect -f '{{.State.Status}}' "$service"
+docker run -d \
+    --name inception_ip_test \
+    --network inception \
+    --ip "$OLD_IP" \
+    --entrypoint sleep \
+    nginx:inception 600
 
-    echo "HTTPS:"
-    curl -kI https://aramarak.42.fr
+echo "=== RECREATE WORDPRESS ==="
 
-    echo
-done
+docker compose -f srcs/docker-compose.yml up -d --no-deps wordpress
+
+sleep 10
+
+echo "=== NEW IP ==="
+
+echo "OLD IP: $OLD_IP"
+echo "NEW IP: $(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' wordpress)"
+
+echo "=== DNS ==="
+
+docker exec nginx getent hosts wordpress
+
+echo "=== PHP-FPM ==="
+
+docker exec wordpress cat /proc/1/comm
+
+echo "=== HTTPS ==="
+
+curl -kI https://aramarak.42.fr
+
+echo "=== NGINX ID ==="
+
+echo "OLD ID: $NGINX_ID"
+echo "NEW ID: $(docker inspect -f '{{.Id}}' nginx)"
+
+echo "=== CLEANUP ==="
+
+docker rm -f inception_ip_test
 
 make ps
-=== TESTING mariadb ===
-Restart policy:
-on-failure
-Restart count BEFORE:
-0
-Killing PID: 20999
-[sudo] password for aramarak: 
-Restart count AFTER:
-1
-Container status:
-running
-HTTPS:
-HTTP/1.1 200 OK
-Server: nginx
-Date: Mon, 14 Dec 2026 17:12:57 GMT
-Content-Type: text/html; charset=UTF-8
-Connection: keep-alive
-Link: <https://aramarak.42.fr/index.php?rest_route=/>; rel="https://api.w.org/"
-
-
-=== TESTING wordpress ===
-Restart policy:
-on-failure
-Restart count BEFORE:
-0
-Killing PID: 21069
-Restart count AFTER:
-1
-Container status:
-running
-HTTPS:
-HTTP/1.1 200 OK
-Server: nginx
-Date: Mon, 14 Dec 2026 17:13:08 GMT
-Content-Type: text/html; charset=UTF-8
-Connection: keep-alive
-Link: <https://aramarak.42.fr/index.php?rest_route=/>; rel="https://api.w.org/"
-
-
-=== TESTING nginx ===
-Restart policy:
-on-failure
-Restart count BEFORE:
-0
-Killing PID: 21150
-Restart count AFTER:
-1
-Container status:
-running
-HTTPS:
-HTTP/1.1 200 OK
-Server: nginx
-Date: Mon, 14 Dec 2026 17:13:18 GMT
-Content-Type: text/html; charset=UTF-8
-Connection: keep-alive
-Link: <https://aramarak.42.fr/index.php?rest_route=/>; rel="https://api.w.org/"
-
-
-docker compose -f srcs/docker-compose.yml ps
-NAME        IMAGE                 COMMAND                  SERVICE     CREATED         STATUS          PORTS
-mariadb     mariadb:inception     "/usr/local/bin/setu…"   mariadb     4 minutes ago   Up 30 seconds   3306/tcp
-nginx       nginx:inception       "/usr/local/bin/setu…"   nginx       4 minutes ago   Up 9 seconds    0.0.0.0:443->443/tcp, [::]:443->443/tcp
-wordpress   wordpress:inception   "/usr/local/bin/setu…"   wordpress   4 minutes ago   Up 20 seconds   9000/tcp
-aramarak@inception:~/Inception$ 
