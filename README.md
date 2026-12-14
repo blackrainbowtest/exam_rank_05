@@ -1,6 +1,4 @@
-aramarak@inception:~/Inception$ echo "=== BEFORE ==="
-
-OLD_IP=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' wordpress)
+    OLD_IP=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' wordpress)
 NGINX_ID=$(docker inspect -f '{{.Id}}' nginx)
 
 echo "WordPress IP: $OLD_IP"
@@ -81,4 +79,3 @@ NAME        IMAGE                 COMMAND                  SERVICE     CREATED  
 mariadb     mariadb:inception     "/usr/local/bin/setu…"   mariadb     8 minutes ago    Up 5 minutes    3306/tcp
 nginx       nginx:inception       "/usr/local/bin/setu…"   nginx       8 minutes ago    Up 4 minutes    0.0.0.0:443->443/tcp, [::]:443->443/tcp
 wordpress   wordpress:inception   "/usr/local/bin/setu…"   wordpress   11 seconds ago   Up 11 seconds   9000/tcp
-aramarak@inception:~/Inception$ 
