@@ -1,17 +1,17 @@
-sudo apt update &&
-sudo install -m 0755 -d /etc/apt/keyrings &&
-sudo curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc &&
-sudo chmod a+r /etc/apt/keyrings/docker.asc &&
+make ps
 
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian trixie stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null &&
+docker images
 
-sudo apt update &&
-sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin &&
+docker network ls
 
-sudo systemctl enable --now docker &&
-sudo usermod -aG docker "$USER" &&
+docker volume ls
 
-docker --version &&
-docker compose version &&
-docker buildx version &&
-sudo docker run --rm hello-world
+ls -ld secrets
+ls -l secrets/
+ls -l srcs/.env
+
+ls -ld /home/aramarak/data/*
+
+getent hosts aramarak.42.fr
+
+curl -kI https://aramarak.42.fr
